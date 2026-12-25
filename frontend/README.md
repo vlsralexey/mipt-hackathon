@@ -19,4 +19,4 @@ make frontend-check   # oxlint, tsc, vitest, production-сборка
 
 Общий запуск без Vite: `docker compose up --build --wait` из корня репозитория,
 затем откройте <http://localhost:8000>. Docker собирает фронтенд, FastAPI раздаёт
-статику и обслуживает API на одном порте. Подробности: [README](../README.md).
+статику и обслуживает API на одном порте. Подробности: [инструкция по запуску](../docs/development.md).

@@ -1,234 +1,106 @@
-# mipt-hackathon
+<h1 align="center">
+  <img src="frontend/public/logo.png" alt="" width="96" /><br />
+  Co7 × MIPT
+</h1>
 
-Локальный агент для обоснования НМЦК по техническому заданию: поиск предложений,
-сопоставление характеристик, расчёт и отчёт с источниками.
+<p align="center">
+  An AI agent that reads a procurement spec, finds comparable prices and drafts the price justification.
+</p>
 
-## Разработка
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12-C73A00?style=flat" alt="Python 3.12" />
+  <img src="https://img.shields.io/badge/FastAPI-C73A00?style=flat&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/React-19-C73A00?style=flat&logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/Playwright-Chromium-C73A00?style=flat" alt="Playwright with Chromium" />
+  <img src="https://img.shields.io/badge/Docker-C73A00?style=flat&logo=docker&logoColor=white" alt="Docker" />
+</p>
 
-- [Актуальный план бэкенда и состояние этапов](docs/backend-roadmap.md).
-- [API-контракт с фронтендом](docs/api.md).
-- [Описание продукта](PRODUCT.md).
-- [Идеи на будущее](docs/future-ideas.md).
-- [Правила работы с репозиторием](AGENTS.md).
+<p align="center">
+  <b>English</b> · <a href="README.ru.md">Русский</a>
+</p>
 
-Реализованы расчётное ядро, поиск в ЕИС и вебе, SQLite, REST/SSE, чат с правками
-и версиями отчёта, экспорт DOCX и CLI. Описание: [ядро](docs/backend-core.md),
-[поиск](docs/backend-search.md), [API и чат](docs/backend-api.md),
-[архитектура](docs/architecture.md). Состояние живых проверок: в маршруте бэкенда.
-Маршруты P0 из контракта доступны; P1/P2 остаются планом развития.
+<p align="center">
+  <img src="docs/assets/demo.webp" alt="Uploading a spec for a 3D printer, answering the agent's question, watching it browse supplier sites, and reading the finished report" width="960" />
+</p>
 
-## Запуск в Docker
+<p align="center">
+  <sub>A real search for a CreatBot D600 PRO printer, cut from about 13 minutes to 30 seconds.</sub>
+</p>
 
-Нужны Docker Engine или Docker Desktop и Docker Compose. Все команды выполняются
-из корня репозитория. Для запуска и тестов `.env` и ключ OpenRouter не требуются.
+When a Russian university runs a public tender, someone has to justify the starting price, known as the НМЦК (initial maximum contract price). The usual method is to find similar offers, bring them to the same units and VAT, drop the outliers and write it all up.
+
+Upload the spec as DOCX, PDF, TXT or Markdown. The agent searches the state procurement registry and supplier websites, compares what it finds with your requirements, and writes a report with a source link for every price. You can export it to DOCX.
+
+We built it in two days at a MIPT hackathon in November 2026. The interface and reports are in Russian.
+
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="middle">
+
+### Calculations you can check
+
+The model only reads pages and compares specs. Prices are calculated in plain Python, and the report shows the formulas along with the accepted price range and the outliers.
+
+A final price needs at least three usable offers and a coefficient of variation of 33% or less. Otherwise you get a warning, and the average is shown for reference only.
+
+</td>
+<td width="50%">
+  <img src="docs/assets/calculation.webp" alt="Report section for office paper with a price chart, the average formula, a 13% spread and one outlier" width="100%" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Excluded offers
+
+They stay in the report with a link and a reason. Open one to see which requirements it failed.
+
+</td>
+<td width="50%">
+  <img src="docs/assets/excluded.webp" alt="Three excluded offers with crossed-out prices and the reason for each" width="100%" />
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Live browser
+
+Supplier pages open in a real Chromium instance streamed to the app. If a site asks for a login or a captcha, you can take control and then hand the browser back to the agent, or skip the site.
+
+</td>
+<td width="50%">
+  <img src="docs/assets/browser.webp" alt="Live browser panel showing a supplier page, with a button to take control" width="100%" />
+</td>
+</tr>
+</table>
+
+### Questions and edits
+
+- If the spec is ambiguous, the agent asks a question and keeps searching with a default answer. The report is recalculated when you reply.
+- You can edit the report in chat: ask why an offer was excluded, correct a price or repeat the search for one item. Every edit makes a new version and can be undone.
+
+## Quick start
+
+You need Docker with Compose and an [OpenRouter](https://openrouter.ai/) API key.
 
 ```bash
+git clone https://github.com/vlsralexey/mipt-hackathon.git
+cd mipt-hackathon
 docker compose up --build --wait
-curl --fail http://localhost:8000/api/health
 ```
 
-Приложение: <http://localhost:8000>. Интерфейс и API работают на одном порте.
-Ответ health: `{"status":"ok"}`. Документация API: <http://localhost:8000/docs>.
-Ключ OpenRouter и модель можно задать на странице «Настройки»; без ключа
-доступны загрузка ТЗ и сохранённые закупки, а запуск поиска покажет подсказку.
+Open <http://localhost:8000>, add your key under **Настройки** (Settings), and upload a spec. There are three to try in [`backend/tests/fixtures`](backend/tests/fixtures): office paper, cytokines and a 3D printer.
 
-```bash
-docker compose logs -f backend
-docker compose down
-```
+The default model is DeepSeek V4.1 Flash. You can pick another one in the settings. To run the app without Docker, see the [development guide](docs/development.md) (in Russian).
 
-Данные хранятся в именованном томе `nmck-data`, в контейнере — `/data`.
-Обычный `down` сохраняет том. `docker compose down -v` удаляет данные.
-Порт доступен только с локальной машины. При занятом порте:
+> [!NOTE]
+> The app runs on your machine, but it sends the text of your spec and of the pages it visits to OpenRouter.
 
-```bash
-BACKEND_PORT=8001 docker compose up --build --wait
-```
+## Limitations
 
-## Локальная разработка
-
-Нужны [uv](https://docs.astral.sh/uv/) и Python 3.12 (uv может установить его
-автоматически). Окружение и зависимости фиксируются в `backend/uv.lock`.
-
-```bash
-uv sync --project backend --locked
-uv run --project backend --locked uvicorn app.main:app --reload --reload-dir backend/app --host 127.0.0.1 --port 8000
-```
-
-Для остановки — `Ctrl+C`. Альтернатива через Make: `make setup`, `make dev`.
-Локальные данные создаются в `./data/`; конфиги — в `./data/config/`.
-Недостающие YAML копируются из `backend/config/` при запуске; существующие
-сохраняются. SQLite создаётся в `data/nmck.sqlite3`: закупки, чат, исходные
-результаты поиска, правки, неизменные версии и очередь сообщений.
-
-## Переменные окружения и внешние сервисы
-
-При необходимости скопируйте `.env.example` в `.env`. Не перезаписывайте уже
-существующий `.env`. Локальное приложение читает `.env` из корня репозитория;
-переменные процесса имеют приоритет. Docker Compose берёт ключ, модель и порт
-из окружения или `.env`; каталог данных в контейнере всегда `/data`.
-
-| Переменная | По умолчанию | Назначение |
-|---|---|---|
-| `OPENROUTER_API_KEY` | пусто | Ключ OpenRouter для LLM-запросов |
-| `OPENROUTER_MODEL` | `deepseek/deepseek-v4.1-flash` | Модель OpenRouter; пустое значение выбирает модель по умолчанию |
-| `DATA_DIR` | `./data` локально, `/data` в Docker | Постоянные данные |
-| `CONFIG_DIR` | `<DATA_DIR>/config` | Локальный путь к методическим конфигам |
-| `FRONTEND_DIR` | не задан локально, `/app/frontend` в Docker | Каталог сборки интерфейса для раздачи через FastAPI |
-| `BACKEND_PORT` | `8000` | Порт Docker на хосте |
-
-Запуск и расчётное ядро не обращаются к внешним сервисам. Клиент OpenRouter
-использует сеть только при явном LLM-запросе. Поисковый прогон обращается к
-OpenRouter, ЕИС и сайтам поставщиков; загрузка зависимостей и сборка образа
-тоже требуют сети. Секреты и локальные данные исключены из Git и Docker-контекста.
-
-HTTP-клиент ЕИС включает публичный корневой сертификат НУЦ Минцифры только для
-`zakupki.gov.ru`, с проверкой цепочки и имени хоста. Доверие системы и остальных
-сайтов не меняется. ЕИС продолжает использовать HTTP. Для остальных веб-источников P1 использует
-управляемый Chromium; CA ЕИС в его профиль не добавляется.
-
-В `cpi.yaml` пока нет подтверждённого полного ряда ИПЦ Росстата: при проверке
-источник был недоступен. Старые цены получают пояснение об отсутствии индексов.
-Перед живым расчётом их нужно загрузить; подробности — в описании ядра.
-
-## API и чат
-
-Сначала настройте ключ через `PUT /api/settings` или `OPENROUTER_API_KEY`.
-Сохранённый через API ключ имеет приоритет над окружением и никогда не возвращается
-в ответах. Пустая строка удаляет сохранённый ключ, после чего действует окружение.
-Модель также меняется через настройки. Приложение и сохранённые отчёты доступны без ключа.
-
-Создание закупки не запускает поиск и не передаёт ТЗ наружу:
-
-```bash
-curl --fail -F 'file=@backend/tests/fixtures/ТЗ поставка бумаги.docx' \
-  -F 'message=Обоснуй НМЦК по этому ТЗ' http://localhost:8000/api/procurements
-```
-
-Подставьте `id` из ответа в переменную:
-
-```bash
-PROCUREMENT_ID='id из ответа'
-curl --fail -X POST "http://localhost:8000/api/procurements/$PROCUREMENT_ID/run"
-curl -N "http://localhost:8000/api/procurements/$PROCUREMENT_ID/events"
-curl --fail "http://localhost:8000/api/procurements/$PROCUREMENT_ID/reports/latest"
-curl --fail "http://localhost:8000/api/procurements/$PROCUREMENT_ID/reports/latest/export.docx" -o report.docx
-```
-
-Через `POST …/messages` можно спросить о расчёте, исключить или вернуть предложение,
-исправить исходные данные, ответить на вопрос, отменить правку и повторить поиск
-одной позиции. Один ход агента с несколькими правками создаёт одну версию.
-Кнопки ответа и отмены работают по тому же пути. Чат доступен во время поиска.
-Примеры запросов и правила SSE: [контракт API](docs/api.md).
-
-Для разработки фронтенда нужны Node.js 24 и npm. В двух терминалах запустите
-`make dev` и `make frontend-dev` (после `make frontend-setup`). Откройте
-<http://localhost:5173>: Vite проксирует `/api` и SSE на порт 8000.
-Реальный API используется по умолчанию. Демонстрация с MSW без бэкенда:
-`VITE_MOCKS=on npm run dev --prefix frontend`.
-
-Собранный интерфейс можно запустить локально на одном порте без Vite:
-`npm run build --prefix frontend`, затем `FRONTEND_DIR=frontend/dist make dev`.
-Прямые ссылки на закупку и настройки работают после перезагрузки страницы.
-
-## CLI
-
-Тот же сценарий сохраняет закупку в SQLite и может записать оба формата отчёта:
-
-```bash
-uv run --project backend --locked python -m app.cli run \
-  'backend/tests/fixtures/ТЗ поставка бумаги.docx' \
-  --out data/paper.json --docx data/paper.docx
-```
-
-В Docker исходные ТЗ подключаются отдельно: фикстуры не входят в образ.
-
-```bash
-docker compose run --rm -v "$PWD/backend/tests/fixtures:/fixtures:ro" backend \
-  python -m app.cli run '/fixtures/ТЗ поставка цитокинов.docx' \
-  --out /data/cytokines.json --docx /data/cytokines.docx
-```
-
-Код выхода: `0` при сформированном отчёте, в том числе при недостатке цен;
-`2`, если ключ не задан; `1` при ошибке или тайм-ауте. `--timeout` ограничивает поиск
-(по умолчанию 900 секунд). Частичные данные и сообщения остаются в закупке.
-
-Сценарии: [бумага, цитокины и 3D-принтер](docs/examples/README.md).
-
-## Проверочный прогон конвейера
-
-Добавьте `OPENROUTER_API_KEY=...` в локальный `.env` в корне репозитория.
-Не присылайте ключ в чат и не добавляйте его в Git. Прогон передаёт текст ТЗ и
-данные страниц в OpenRouter; веб-поиск также использует OpenRouter.
-
-```bash
-uv run --project backend --locked python -m app.pipeline.preview \
-  'backend/tests/fixtures/ТЗ поставка бумаги.docx' \
-  --out data/paper --max-pages 3
-```
-
-`--max-pages` ограничивает страницы каждого источника для каждой позиции;
-без него используется `max_pages_per_source` из правил (8). В `data/paper/`:
-`parsed.json`, `snapshot.json`, `runs.json` с исходными ценами и `report.json`.
-Недоступный источник или нехватка цен дают предупреждения и `total: null`.
-Справочное среднее не выдаётся за обоснованную НМЦК.
-
-Только разбор, без поиска: `--parse-only`. Для поиска по сохранённым позициям:
-`--parsed data/paper/parsed.json` вместо пути ТЗ. `--position 1` ограничивает
-прогон одной позицией; такой отчёт не представляет всю закупку.
-Это низкоуровневый проверочный запуск без SQLite и истории чата; пользовательский
-сценарий выше использует `app.cli` или API.
-
-## Проверки
-
-```bash
-make check
-make frontend-check
-```
-
-Без Make:
-
-```bash
-uv run --project backend --locked ruff check backend
-uv run --project backend --locked ruff format --check backend
-uv run --project backend --locked pytest backend/tests -q
-```
-
-Тесты используют временные каталоги и не требуют ключей или сети.
-`make format` применяет автоформатирование; `make docker-up` и `make docker-down`
-управляют контейнером. Доменные зависимости добавляем по мере реализации этапов
-и коммитим изменения `backend/pyproject.toml` вместе с `backend/uv.lock`.
-
-## Возможности P1
-
-Во вкладке «Браузер» видны все активные страницы агента текущей закупки,
-включая открытые сайтом вкладки: выберите страницу для наблюдения за действиями.
-Для входа или капчи нажмите «Взять управление», затем «Проверка пройдена»
-или «Вернуть агенту». Можно пропустить источник из карточки в чате.
-Остальные источники продолжают работать; ожидание проверки ограничено 120 секундами.
-Вкладки существуют во время работы агента, после завершения закрываются.
-Это отдельный браузер приложения, без доступа к профилям ваших браузеров.
-
-При локальной разработке один раз установите браузер:
-
-```bash
-make browser-setup
-```
-
-В Docker Chromium и его системные зависимости уже включены в образ.
-
-Через чат закупки доступны допоиск, добавление предложения по ссылке,
-изменение позиции, массовые исключения, возврат к версии и полный перезапуск
-на сегодняшнюю дату. Массовые действия требуют подтверждения с предпросмотром;
-устаревший предпросмотр нужно запросить заново. Версии можно сравнить в отчёте.
-
-Вкладка «Правила» показывает локальные настройки закупки, сброс и пересчёт
-по общим. В настройках приложения раскройте «Источники, правила и агент настроек»
-для изменения общих правил и источников, просмотра журнала и отмены изменений.
-Правила и ИПЦ закупки сохраняются до явного пересчёта по общим; каждый новый
-поиск использует актуальные источники с учётом локальных настроек.
-
-После первого запуска агент хранит общие настройки в SQLite и синхронизирует
-YAML в каталоге конфигов. Изменяйте их через интерфейс агента: ручные изменения
-YAML при следующем запуске заменятся сохранёнными настройками. До первого
-запуска конфиги можно подготовить в каталоге `CONFIG_DIR`.
+- Results depend on which sites respond that day. In our [saved test runs](docs/examples/README.md) from November 14, on GPT-4.1 mini, only 2 of 9 items got enough comparable prices.
+- The consumer price index table ships empty because we couldn't get the full series from Rosstat. Older prices are flagged but not adjusted for inflation until you fill in [`cpi.yaml`](backend/config/cpi.yaml). Do that before the first launch: the app copies its config once and then uses the copy.
+- There are no user accounts. It's a local, single-user tool.
+- Check the sources before using a report in a real purchase.

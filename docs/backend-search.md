@@ -124,7 +124,7 @@ uv run --project backend --locked python -m app.pipeline.preview \
 
 Артефакты: разбор ТЗ `parsed.json`, база расчёта `snapshot.json`, результаты
 `runs.json` с точными исходными ценами, публичный `report.json`. Секреты в них
-не пишутся. `--parse-only`, `--parsed`, `--position` описаны в README;
+не пишутся. `--parse-only`, `--parsed`, `--position` описаны в [инструкции](development.md);
 `--timeout` ограничивает весь прогон (по умолчанию 900 секунд).
 
 Обычный `make check` не использует ключ и сеть. Реальные HTML-файлы для
